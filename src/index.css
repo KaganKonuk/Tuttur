@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+:root { color-scheme: light dark; }
+
+@layer base {
+  body { @apply bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100; }
+  input, select { @apply w-full rounded-md border border-slate-400 bg-transparent px-3 py-2; }
+  select option { @apply bg-white text-slate-900; }
+  button { @apply cursor-pointer disabled:cursor-not-allowed disabled:opacity-40; }
+}
+
+@utility btn {
+  @apply rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700;
+}
