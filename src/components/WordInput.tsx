@@ -1,16 +1,35 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MAX_WORD_LENGTH, normalizeWord } from '../lib/normalize';
 
 interface Props {
+  /** The input is cleared whenever this changes. */
+  turn: number;
   disabled: boolean;
   onSubmit: (word: string) => Promise<boolean>;
+  /** Visible label in front of the input. */
+  label?: string;
+  /** For timed turns: stay focused (and keep a phone's keyboard open) between turns. */
+  keepFocus?: boolean;
+  /** Told whenever the input goes from empty to non-empty or back. */
+  onTyping?: (typing: boolean) => void;
 }
 
-export function WordInput({ disabled, onSubmit }: Props) {
+export function WordInput({ turn, disabled, onSubmit, label, keepFocus = false, onTyping }: Props) {
   const [word, setWord] = useState('');
   const [sending, setSending] = useState(false);
   const key = normalizeWord(word);
   const blocked = disabled || sending || key === null;
+  const input = useRef<HTMLInputElement>(null);
+  const hasText = word.trim() !== '';
+
+  useEffect(() => setWord(''), [turn]);
+  useEffect(() => {
+    if (keepFocus && !disabled) input.current?.focus();
+  }, [keepFocus, disabled]);
+  useEffect(() => {
+    onTyping?.(hasText);
+    // Only transitions matter; onTyping is a new function on every render.
+  }, [hasText]);
 
   return (
     <form
@@ -23,28 +42,29 @@ export function WordInput({ disabled, onSubmit }: Props) {
         setSending(false);
       }}
     >
-      <div className="flex gap-2">
+      <div className={label ? 'flex flex-wrap items-center gap-2 sm:flex-nowrap' : 'flex gap-2'}>
+        {label && <span className="w-full shrink-0 font-bold sm:w-auto" aria-hidden="true">{label}</span>}
         <input
-          aria-label="Your word"
-          placeholder="Your word"
+          ref={input}
+          className={label ? 'min-w-0 flex-1 read-only:bg-orange-50' : undefined}
+          aria-label="Kelimen"
+          placeholder={label ? 'Kelimeniz...' : 'Kelimen'}
           value={word}
           maxLength={MAX_WORD_LENGTH + 10}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          disabled={disabled}
+          disabled={disabled && !keepFocus}
+          readOnly={disabled && keepFocus}
           onChange={(e) => setWord(e.target.value)}
         />
-        <button className="btn shrink-0" disabled={blocked}>Send word</button>
+        <button className={label ? 'race-send shrink-0' : 'btn shrink-0'} disabled={blocked}>Gönder</button>
       </div>
       {word.trim() && (
         <p className="text-sm" aria-live="polite">
-          {key ? <>Counts as <strong>{key}</strong></> : 'Enter a single word, without symbols or emoji.'}
+          {key ? <>Algılanan: <strong>{key}</strong></> : 'Sembol veya emoji kullanmadan tek bir kelime yaz.'}
         </p>
       )}
-      <p className="text-sm text-slate-600 dark:text-slate-400">
-        Turkish spelling rules apply: I/ı and İ/i are different letters. Capital I counts as ı, so ISTANBUL does not match istanbul.
-      </p>
     </form>
   );
 }

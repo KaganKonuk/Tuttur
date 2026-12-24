@@ -1,14 +1,81 @@
 @import "tailwindcss";
 
-:root { color-scheme: light dark; }
+/* One warm light theme: dark: variants only apply under a .dark class, which is never set. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root { color-scheme: light; }
 
 @layer base {
-  body { @apply bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100; }
-  input, select { @apply w-full rounded-md border border-slate-400 bg-transparent px-3 py-2; }
-  select option { @apply bg-white text-slate-900; }
+  html { min-height: 100%; }
+  body {
+    min-height: 100vh;
+    color: #3b2016;
+    background: linear-gradient(160deg, #fff8ec 0%, #ffe3cc 55%, #ffc9ae 100%) fixed;
+  }
+  h1 { color: #b3421f; }
+  input, select { @apply w-full rounded-xl border-2 border-orange-200 bg-white px-3 py-2 focus:border-orange-600 focus:outline-none; }
   button { @apply cursor-pointer disabled:cursor-not-allowed disabled:opacity-40; }
 }
 
 @utility btn {
-  @apply rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700;
+  @apply rounded-xl bg-orange-700 px-4 py-2 font-bold text-white shadow-md shadow-orange-900/20 hover:bg-orange-800;
+}
+
+@utility btn-secondary {
+  @apply mx-auto block rounded-xl border-2 border-orange-700 bg-white px-5 py-2 font-bold text-orange-800 shadow-md shadow-orange-900/10 hover:bg-orange-100 active:translate-y-px active:bg-orange-200 active:shadow-none;
+}
+
+@utility card {
+  @apply rounded-2xl bg-white/80 p-4 shadow-lg shadow-orange-900/10;
+}
+
+/* Multi-team race screen. */
+@utility race-card {
+  @apply rounded-2xl border-2 border-orange-200 bg-[#fffaf2] shadow-md shadow-orange-900/10;
+}
+
+@utility race-send {
+  @apply rounded-xl bg-[#c9472b] px-4 py-2 font-bold text-white shadow-md shadow-orange-900/20 hover:bg-[#b03b22];
+}
+
+@utility race-title {
+  font-family: "Fredoka", "Baloo 2", ui-rounded, "Arial Rounded MT Bold", "Segoe UI", sans-serif;
+  font-weight: 800;
+  color: #4a2618;
+}
+
+@utility race-paper {
+  background-color: #fff3e2;
+  background-image: linear-gradient(#f3dcc0 1px, transparent 1px), linear-gradient(90deg, #f3dcc0 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+@keyframes ready-pop {
+  from { transform: scale(1.35); opacity: 0.3; }
+}
+
+@utility ready-pop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ready-pop 300ms ease-out;
+  }
+}
+
+/* Rule and hint copy. Nunito is bundled and covers Turkish letters. */
+@theme {
+  --font-hint: "Nunito Variable", "Nunito", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+@utility rule-text {
+  font-family: var(--font-hint);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+/* Bold enough to read, but muted so it stays behind the exit button and the game controls. */
+@utility exit-note {
+  font-family: var(--font-hint);
+  font-weight: 600;
+  line-height: 1.35;
+  color: #6b4636;
 }

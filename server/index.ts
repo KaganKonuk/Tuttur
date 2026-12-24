@@ -4,7 +4,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server, type Socket } from 'socket.io';
 import type { Ack, ClientToServerEvents, ErrorCode, ServerToClientEvents, Session, SocketData } from '../src/types/events';
-import { startMatch, submitWord, viewFor } from './game';
+import { onDeadline, setTyping, startCountdown, submitWord, viewFor } from './game';
 import { createRoom, joinRoom, removePlayer, rooms, switchTeam, type Room } from './rooms';
 
 const PORT = Number(process.env.PORT) || 3001;
@@ -20,6 +20,8 @@ const TYPES: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
 };
 
 /** Serves the Vite build from dist/. */
@@ -32,7 +34,7 @@ async function serve(req: IncomingMessage, res: ServerResponse) {
     const body = await readFile(file);
     res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
   } catch {
-    res.writeHead(404).end('Not found');
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Bulunamadı');
   }
 }
 
@@ -44,7 +46,23 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string,
 /** playerId -> the one socket that currently speaks for that player. */
 const active = new Map<string, GameSocket>();
 
+/** Keeps exactly one timer per room, aimed at the countdown's or the running turn's deadline. */
+function syncTimer(room: Room) {
+  const { code, deadline } = room.state;
+  if (deadline === room.timerDeadline) return;
+  clearTimeout(room.timer);
+  room.timerDeadline = deadline;
+  if (deadline === undefined) return;
+  room.timer = setTimeout(() => {
+    if (rooms.get(code) !== room) return;
+    onDeadline(room.state, room.pending);
+    broadcast(room);
+  }, Math.max(0, deadline - Date.now()));
+  room.timer.unref();
+}
+
 function broadcast(room: Room) {
+  syncTimer(room);
   for (const playerId of Object.keys(room.state.players)) {
     active.get(playerId)?.emit('room:state', viewFor(room.state, playerId));
   }
@@ -97,6 +115,7 @@ function onDisconnect(socket: GameSocket) {
   const player = room?.state.players[playerId];
   if (!room || !player) return;
   player.connected = false;
+  setTyping(room.state, playerId, false);
   broadcast(room);
 
   // In the lobby the seat is freed soon; during a match it is held.
@@ -109,8 +128,18 @@ function onDisconnect(socket: GameSocket) {
 }
 
 io.on('connection', (socket) => {
-  socket.on('room:create', (p, ack) => enter(socket, ack, () => createRoom(p?.nickname, p?.teamCount)));
-  socket.on('room:join', (p, ack) => enter(socket, ack, () => joinRoom(p?.nickname, p?.code)));
+  socket.on('room:create', (p, ack) => enter(socket, ack, () => createRoom(p?.nickname, p?.teamCount, p?.avatar)));
+  socket.on('room:join', (p, ack) =>
+    enter(socket, ack, () => {
+      const session = joinRoom(p?.nickname, p?.code, p?.avatar);
+      const room = typeof session === 'string' ? undefined : rooms.get(session.code);
+      // Taking the last seat starts the game, unless someone seated is offline.
+      if (room && room.state.teams.every((t) => t.slots.every((id) => id && room.state.players[id]?.connected))) {
+        startCountdown(room.state, room.pending);
+      }
+      return session;
+    }),
+  );
   socket.on('room:rejoin', (p, ack) =>
     enter(socket, ack, () => {
       const room = rooms.get(p?.code);
@@ -135,16 +164,17 @@ io.on('connection', (socket) => {
   socket.on('game:start', (ack) =>
     act(socket, ack, ({ state, pending }, playerId) => {
       if (state.hostId !== playerId) return 'NOT_HOST';
-      if (state.phase === 'playing') return 'WRONG_PHASE';
-      const ready = state.teams.every((t) => t.slots.every((id) => id && state.players[id]?.connected));
+      if (state.phase !== 'lobby' && state.phase !== 'finished') return 'WRONG_PHASE';
+      // Empty seats are fine, but a seated offline player would block every turn.
+      const ready = state.teams.every((t) => t.slots.every((id) => !id || state.players[id]?.connected));
       if (!ready) return 'TEAMS_INCOMPLETE';
-      startMatch(state, pending);
+      startCountdown(state, pending);
       return null;
     }),
   );
   socket.on('word:submit', (p, ack) =>
     act(socket, ack, (room, playerId) => {
-      const error = submitWord(room.state, room.pending, playerId, p?.word);
+      const error = submitWord(room.state, room.pending, playerId, p?.word, p?.turn);
       // A co-op match can end in the lobby while a partner is offline: free that seat too.
       if (!error && room.state.phase === 'lobby') {
         for (const pl of Object.values(room.state.players)) if (!pl.connected) freeSeatLater(room, pl.id);
@@ -153,7 +183,13 @@ io.on('connection', (socket) => {
     }),
   );
 
+  socket.on('word:typing', (p) => {
+    const { code, playerId } = socket.data;
+    const room = code ? rooms.get(code) : undefined;
+    if (room && playerId && setTyping(room.state, playerId, p?.typing === true)) broadcast(room);
+  });
+
   socket.on('disconnect', () => onDisconnect(socket));
 });
 
-http.listen(PORT, () => console.log(`SameWord server on :${PORT}`));
+http.listen(PORT, () => console.log(`TUTTUR server on :${PORT}`));

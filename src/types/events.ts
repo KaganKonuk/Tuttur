@@ -1,4 +1,4 @@
-import type { PlayerId, RoomState, SlotIndex, TeamCount, TeamId } from './game';
+import type { AvatarId, PlayerId, RoomState, SlotIndex, TeamCount, TeamId } from './game';
 
 export type ErrorCode =
   | 'INVALID_INPUT'
@@ -11,6 +11,7 @@ export type ErrorCode =
   | 'WRONG_PHASE'
   | 'ALREADY_SUBMITTED'
   | 'WORD_ALREADY_USED'
+  | 'TURN_OVER'
   | 'SESSION_EXPIRED'
   | 'OFFLINE';
 
@@ -28,13 +29,15 @@ export interface Session {
 }
 
 export interface ClientToServerEvents {
-  'room:create': (p: { nickname: string; teamCount: TeamCount }, ack: Ack<Session>) => void;
-  'room:join': (p: { nickname: string; code: string }, ack: Ack<Session>) => void;
+  'room:create': (p: { nickname: string; teamCount: TeamCount; avatar?: AvatarId }, ack: Ack<Session>) => void;
+  'room:join': (p: { nickname: string; code: string; avatar?: AvatarId }, ack: Ack<Session>) => void;
   'room:rejoin': (p: Session, ack: Ack<Session>) => void;
   'room:leave': (ack: Ack) => void;
   'team:switch': (p: { teamId: TeamId; slot: SlotIndex }, ack: Ack) => void;
   'game:start': (ack: Ack) => void;
-  'word:submit': (p: { word: string }, ack: Ack) => void;
+  /** `turn` is the turn the word was typed for, so a late word never slips into the next one. */
+  'word:submit': (p: { word: string; turn?: number }, ack: Ack) => void;
+  'word:typing': (p: { typing: boolean }) => void;
 }
 
 export interface ServerToClientEvents {

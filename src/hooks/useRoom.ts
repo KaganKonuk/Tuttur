@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Ack, Result, Session } from '../types/events';
-import type { RoomState, SlotIndex, TeamCount, TeamId } from '../types/game';
+import type { AvatarId, RoomState, SlotIndex, TeamCount, TeamId } from '../types/game';
 import { useSocket } from './useSocket';
 
 // sessionStorage survives a refresh and keeps each tab a separate player.
@@ -77,9 +77,10 @@ export function useRoom() {
     connected,
     room,
     playerId: session?.playerId ?? null,
-    create: (nickname: string, teamCount: TeamCount) =>
-      enter((ack) => socket.emit('room:create', { nickname, teamCount }, ack)),
-    join: (nickname: string, code: string) => enter((ack) => socket.emit('room:join', { nickname, code }, ack)),
+    create: (nickname: string, teamCount: TeamCount, avatar: AvatarId) =>
+      enter((ack) => socket.emit('room:create', { nickname, teamCount, avatar }, ack)),
+    join: (nickname: string, code: string, avatar: AvatarId) =>
+      enter((ack) => socket.emit('room:join', { nickname, code, avatar }, ack)),
     leave: async () => {
       const result = await request((ack) => socket.emit('room:leave', ack));
       if (result.ok) {
@@ -91,6 +92,9 @@ export function useRoom() {
     switchTeam: (teamId: TeamId, slot: SlotIndex) =>
       request((ack) => socket.emit('team:switch', { teamId, slot }, ack)),
     start: () => request((ack) => socket.emit('game:start', ack)),
-    submit: (word: string) => request((ack) => socket.emit('word:submit', { word }, ack)),
+    submit: (word: string, turn: number) => request((ack) => socket.emit('word:submit', { word, turn }, ack)),
+    typing: (typing: boolean) => {
+      if (socket.connected) socket.emit('word:typing', { typing });
+    },
   };
 }

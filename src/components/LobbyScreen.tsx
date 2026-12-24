@@ -1,5 +1,6 @@
 import type { RoomApi, Run } from '../App';
 import type { PlayerId, RoomState, SlotIndex } from '../types/game';
+import { CoopBoard } from './CoopBoard';
 import { TeamSlot } from './TeamSlot';
 
 export interface ScreenProps {
@@ -10,22 +11,23 @@ export interface ScreenProps {
 }
 
 export function LobbyScreen({ api, room, playerId, run }: ScreenProps) {
-  const ready = room.teams.every((t) => t.slots.every((id) => id && room.players[id]?.connected));
+  const ready = room.teams.every((t) => t.slots.every((id) => !id || room.players[id]?.connected));
   const isHost = room.hostId === playerId;
 
   return (
     <div className="space-y-4">
-      <p>
-        Room code <strong className="text-2xl tracking-widest select-all">{room.code}</strong>
+      <p className="card text-center">
+        Oda kodu <strong className="block text-3xl tracking-widest text-orange-800 select-all">{room.code}</strong>
       </p>
       {room.lastMatch && (
-        <p role="status" className="rounded-md border border-emerald-600 p-3 font-semibold">
-          Match found: “{room.lastMatch.word}” in {room.lastMatch.turns} {room.lastMatch.turns === 1 ? 'turn' : 'turns'}.
+        <p role="status" className="rounded-2xl bg-amber-300 p-4 text-center text-lg font-bold shadow-lg">
+          Eşleşme bulundu: “{room.lastMatch.word}” ({room.lastMatch.turns} turda).
         </p>
       )}
+      {room.teamCount === 1 && room.lastMatch && room.rounds.length > 0 && <CoopBoard room={room} playerId={playerId} />}
       {room.teams.map((team) => (
-        <section key={team.id}>
-          <h2 className="font-semibold">Team {team.id + 1}</h2>
+        <section key={team.id} className="card space-y-2">
+          <h2 className="font-semibold">Takım {team.id + 1}</h2>
           <div className="grid grid-cols-2 gap-2">
             {team.slots.map((id, slot) => (
               <TeamSlot
@@ -40,13 +42,16 @@ export function LobbyScreen({ api, room, playerId, run }: ScreenProps) {
       ))}
       {isHost ? (
         <button className="btn w-full" disabled={!ready || !api.connected} onClick={() => run(api.start())}>
-          {room.lastMatch ? 'Play again' : 'Start game'}
+          {room.lastMatch ? 'Tekrar oyna' : 'Oyunu başlat'}
         </button>
       ) : (
-        <p>Waiting for the host to start.</p>
+        <p>
+          {room.teams.some((t) => t.slots.includes(null))
+            ? 'Koltuklar dolunca veya oda sahibi başlatınca oyun başlar.'
+            : 'Oda sahibinin oyunu başlatması bekleniyor.'}
+        </p>
       )}
-      {!ready && <p className="text-sm">All seats must be filled before the game can start.</p>}
-      <button className="underline" onClick={() => run(api.leave())}>Leave room</button>
+      <button className="btn-secondary" onClick={() => run(api.leave())}>Odadan ayrıl</button>
     </div>
   );
 }

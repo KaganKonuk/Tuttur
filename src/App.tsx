@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { GameScreen } from './components/GameScreen';
 import { JoinScreen } from './components/JoinScreen';
 import { LobbyScreen } from './components/LobbyScreen';
+import { ReadyOverlay } from './components/ReadyOverlay';
 import { useRoom } from './hooks/useRoom';
 import { ERROR_MESSAGES } from './lib/errors';
 import type { Result } from './types/events';
@@ -27,17 +28,21 @@ export function App() {
     const Screen = room.phase === 'lobby' ? LobbyScreen : GameScreen;
     screen = <Screen api={api} room={room} playerId={playerId} run={run} />;
   } else if (playerId) {
-    screen = <p>Rejoining your room…</p>;
+    screen = <p>Odana yeniden bağlanılıyor…</p>;
   } else {
     screen = <JoinScreen api={api} run={run} />;
   }
 
+  // The multi-team game brings its own header and uses the full width.
+  const race = room && playerId && room.phase !== 'lobby' && room.teamCount > 1;
+
   return (
-    <main className="mx-auto max-w-xl space-y-6 p-4">
-      <h1 className="text-3xl font-black tracking-tight">SameWord</h1>
-      {!connected && <p role="status">Not connected. If this stays, refresh the page.</p>}
+    <main className={`mx-auto space-y-6 p-4 ${race ? 'max-w-6xl' : 'max-w-xl'}`}>
+      {!race && <h1 className="pt-4 pb-2 text-center text-5xl font-black tracking-tight">TUTTUR</h1>}
+      {!connected && <p role="status">Bağlantı yok. Devam ederse sayfayı yenile.</p>}
       {error && <p role="alert" className="text-red-600 dark:text-red-400">{error}</p>}
-      {screen}
+      <div inert={room?.phase === 'countdown'}>{screen}</div>
+      {room?.phase === 'countdown' && playerId && <ReadyOverlay room={room} />}
     </main>
   );
 }
