@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { PlayerId, RoomState } from '../types/game';
 import { Avatar } from './Avatar';
+import { PlayerName } from './PlayerName';
 
 type Mood = 'waiting' | 'thinking' | 'offline' | 'matched' | 'empty';
 
@@ -49,7 +50,7 @@ export function CoopBoard({ room, playerId }: { room: RoomState; playerId: Playe
             <div key={i} className={`flex min-w-0 items-center gap-3 ${n % 2 === 1 ? 'flex-row-reverse' : ''}`}>
               <div className="flex flex-col items-center">
                 <Avatar avatar={player?.avatar} dimmed={mood === 'offline'} active={id === playerId} size={seats.length > 2 ? 'size-14' : 'size-20 sm:size-24'} />
-                <p className="max-w-24 truncate text-sm font-bold">{nameOf(i)}{id === playerId && ' (sen)'}</p>
+                <p className="max-w-24 text-sm font-bold"><PlayerName name={nameOf(i)} isMe={id === playerId} className="gap-1" /></p>
                 <p className="text-xs">{LABELS[mood]}</p>
               </div>
               <div className="card relative min-w-0 flex-1">

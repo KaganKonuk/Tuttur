@@ -1,6 +1,7 @@
 import type { Player } from '../types/game';
 import { Avatar } from './Avatar';
 import { KickButton } from './KickButton';
+import { PlayerName } from './PlayerName';
 
 interface Props {
   player: Player | undefined;
@@ -25,21 +26,24 @@ export function TeamSlot({ player, isMe, onTake, onVacate, onKick }: Props) {
   return (
     <div className={`relative flex items-center gap-2 rounded-xl border-2 p-2 ${isMe ? 'border-accent bg-accent-soft font-bold' : 'border-line bg-card'}`}>
       <Avatar avatar={player.avatar} dimmed={!player.connected} active={isMe} size="size-10" />
-      <span className="min-w-0 truncate">
-        {player.nickname}
-        {isMe && ' (sen)'}
-        {!player.connected && ' (çevrimdışı)'}
-      </span>
+      {isMe ? (
+        <PlayerName name={player.nickname} isMe className="gap-x-1 max-sm:flex-col max-sm:leading-tight" />
+      ) : (
+        <span className="min-w-0 truncate">
+          {player.nickname}
+          {!player.connected && ' (çevrimdışı)'}
+        </span>
+      )}
+      {/* On phones both buttons sit on the corner, so they take no room from the name. */}
       {isMe && onVacate && (
         <button
-          className="ml-auto shrink-0 rounded-lg border-2 border-line bg-card px-2 py-1 text-xs font-semibold hover:bg-rail"
+          className="ml-auto shrink-0 rounded-lg border-2 border-line bg-card px-2 py-1 text-xs font-semibold hover:bg-rail max-sm:absolute max-sm:-top-4 max-sm:-right-2"
           aria-label="Koltuktan kalk"
           onClick={onVacate}
         >
           Kalk
         </button>
       )}
-      {/* On phones it sits on the corner, so it takes no room from the name. */}
       {onKick && <span className="ml-auto max-sm:absolute max-sm:-top-2 max-sm:-right-2"><KickButton nickname={player.nickname} onKick={onKick} /></span>}
     </div>
   );

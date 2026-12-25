@@ -65,6 +65,13 @@
   button { @apply cursor-pointer disabled:cursor-not-allowed disabled:opacity-40; }
 }
 
+/* Windows too low for the full race screen: phones, landscape, small laptops. The race screen then tightens up so the word box still fits. */
+@custom-variant short {
+  @media (max-height: 49.99rem) and (max-width: 79.99rem), (max-height: 35.99rem) {
+    @slot;
+  }
+}
+
 /* Disabled buttons have colors of their own instead of fading out. */
 @utility btn {
   @apply rounded-xl bg-accent px-4 py-2 font-bold text-accent-ink shadow-md shadow-black/25 enabled:hover:bg-accent-hover disabled:bg-(--btn-disabled-bg) disabled:text-(--btn-disabled-text) disabled:opacity-100;

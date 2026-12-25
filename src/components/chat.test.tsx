@@ -171,7 +171,7 @@ describe('leaderboards and seats', () => {
   it.each(['a', 'b', 'c', 'd'])('let player %s stand up from their own seat, host or not', (id) => {
     const html = lobby({}, id);
     expect(html.split('Koltuktan kalk').length - 1).toBe(1);
-    expect(html).toMatch(new RegExp(`oyuncu-${id} \\(sen\\)</span><button[^>]*aria-label="Koltuktan kalk"`));
+    expect(html).toMatch(new RegExp(`oyuncu-${id}</span> <span[^>]*>\\(sen\\)</span></span><button[^>]*aria-label="Koltuktan kalk"`));
   });
 
   it('have no stand-up button in 1v1 or once you stand', () => {

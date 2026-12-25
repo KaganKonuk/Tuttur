@@ -1,5 +1,6 @@
 import type { PlayerId, RoomState, SlotIndex, Team } from '../types/game';
 import { Avatar } from './Avatar';
+import { PlayerName } from './PlayerName';
 import { playersOf } from './RaceScreen';
 
 interface Bubble {
@@ -53,11 +54,6 @@ export function TeamRow({ room, team, playerId }: { room: RoomState; team: Team;
   const done = team.place !== null;
   const mine = team.slots.includes(playerId);
 
-  const nameOf = (slot: SlotIndex) => {
-    const player = players[slot];
-    return player ? `${player.nickname}${player.id === playerId ? ' (sen)' : ''}` : 'Boş koltuk';
-  };
-
   const side = (slot: SlotIndex) => {
     const bubble = bubbleFor(room, team, slot);
     const left = slot === 0;
@@ -69,9 +65,11 @@ export function TeamRow({ room, team, playerId }: { room: RoomState; team: Team;
           <div className="flex justify-center"><Avatar avatar={players[slot]?.avatar} dimmed={!players[slot]?.connected} active={players[slot]?.id === playerId} size="size-14 @xl:size-20" /></div>
           {/* One label per seat: under the avatar on small screens, beside the card on large ones. */}
           <p
-            className={`mt-1 text-center text-xs font-bold @2xl:absolute @2xl:top-1/2 @2xl:mt-0 @2xl:w-28 @2xl:-translate-y-1/2 @2xl:truncate @2xl:text-base ${left ? '@2xl:right-full @2xl:mr-3 @2xl:text-right' : '@2xl:left-full @2xl:ml-3 @2xl:text-left'} ${players[slot] ? 'truncate' : 'leading-tight text-muted'}`}
+            className={`mt-1 text-center text-xs font-bold @2xl:absolute @2xl:top-1/2 @2xl:mt-0 @2xl:w-28 @2xl:-translate-y-1/2 @2xl:text-base ${left ? '@2xl:right-full @2xl:mr-3 @2xl:text-right' : '@2xl:left-full @2xl:ml-3 @2xl:text-left'} ${players[slot] ? '' : 'leading-tight text-muted'}`}
           >
-            {nameOf(slot)}
+            {players[slot]
+              ? <PlayerName name={players[slot].nickname} isMe={players[slot].id === playerId} className={`flex-col items-center gap-x-1 @2xl:flex-row ${left ? '@2xl:justify-end' : ''}`} />
+              : 'Boş koltuk'}
           </p>
         </div>
         <div className={`relative mt-1 min-w-0 min-h-9 min-w-12 rounded-xl border-2 px-1.5 py-1.5 shadow-sm @xl:px-4 @2xl:px-2 @4xl:px-4 ${tone.box}`}>

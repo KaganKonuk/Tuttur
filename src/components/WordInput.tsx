@@ -43,7 +43,7 @@ export function WordInput({ turn, disabled, onSubmit, label, keepFocus = false, 
       }}
     >
       <div className={label ? 'flex flex-wrap items-center gap-2 sm:flex-nowrap' : 'flex gap-2'}>
-        {label && <span className="w-full shrink-0 font-bold sm:w-auto" aria-hidden="true">{label}</span>}
+        {label && <span className="w-full shrink-0 font-bold sm:w-auto short:max-sm:hidden" aria-hidden="true">{label}</span>}
         <input
           ref={input}
           className={label ? 'min-w-0 flex-1 read-only:bg-rail' : undefined}

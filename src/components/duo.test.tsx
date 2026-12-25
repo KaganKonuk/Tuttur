@@ -64,7 +64,7 @@ describe('Serbest screens', () => {
   it('ends on a clean matched view: players, no code, no log line, nothing to type', () => {
     const html = markup(<GameScreen api={{ connected: true } as RoomApi} room={room('male', 'custom', matched)} playerId="a" run={async () => true} />);
     expect(html).toContain('eşleşti!');
-    expect(html.split('Selin (sen)').length - 1).toBe(1);
+    expect(html.replace(/<[^>]+>/g, '').split('Selin (sen)').length - 1).toBe(1);
     expect(html).toContain('BİTTİ');
     expect(html).not.toMatch(/Takım|Eşleşme bulundu|Oda kodu|ABCDE|<input|role="timer"/);
   });
