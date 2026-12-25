@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server as HttpServer, type ServerResponse } from 'node:http';
+import { isIP } from 'node:net';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server, type Socket } from 'socket.io';
@@ -8,7 +9,7 @@ import { parseRoomCode } from '../src/lib/roomCode';
 import { onDeadline, setTyping, submitWord, viewFor } from './game';
 import { addChat, createRoom, joinMatch, joinRoom, hostKeepsWaiting, kickPlayer, leaveMatch, mayRemoveOffline, passHost, rejoinRoom, removePlayer, returnToLobby, rooms, setMode, shuffleTeams, startGame, startWhenFull, switchTeam, vacateSeat, watchMatch, type Room } from './rooms';
 
-/** Waiting times. Tests shorten them. */
+/** Waiting times, which tests shorten, and what depends on the host. */
 export interface Options {
   /** How long an offline player keeps their place, where they may be removed at all. */
   graceMs: number;
@@ -16,6 +17,16 @@ export interface Options {
   emptyRoomMs: number;
   /** How long a host may stay on the result while others wait in the lobby. */
   hostIdleMs: number;
+  /** Request header in which the proxy in front of the server puts the player's address. Without a proxy players could forge it, so leave it out. */
+  clientIpHeader: string | undefined;
+}
+
+/** The player's address: from the trusted header if there is one, otherwise that of the connection. */
+function addressOf({ handshake }: GameSocket, header: string | undefined) {
+  const value = header ? handshake.headers[header.toLowerCase()] : undefined;
+  // Only the last entry of a list was added by the nearest proxy; the ones before it may be made up.
+  const address = String(value ?? '').split(',').at(-1)!.trim();
+  return isIP(address) ? address : handshake.address;
 }
 
 /** Lets `size` through at once, and then `perSecond`. */
@@ -64,7 +75,7 @@ async function serve(req: IncomingMessage, res: ServerResponse) {
 }
 
 /** The whole server, not listening yet. */
-export function createApp({ graceMs = 30_000, emptyRoomMs = 5 * 60_000, hostIdleMs = 60_000 }: Partial<Options> = {}): HttpServer {
+export function createApp({ graceMs = 30_000, emptyRoomMs = 5 * 60_000, hostIdleMs = 60_000, clientIpHeader }: Partial<Options> = {}): HttpServer {
   const http = createServer((req, res) => void serve(req, res));
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(http, {
     maxHttpBufferSize: 4096,
@@ -76,7 +87,7 @@ export function createApp({ graceMs = 30_000, emptyRoomMs = 5 * 60_000, hostIdle
   const grace = new Map<string, NodeJS.Timeout>();
   const someoneHere = (room: Room) => Object.keys(room.state.players).some((id) => active.has(id));
 
-  /** address -> new rooms and failed joins in the current time window. Behind a proxy, all players share one address. */
+  /** address -> new rooms and failed joins in the current time window. Behind a proxy, all players share one address unless clientIpHeader is set. */
   const tries = new Map<string, { count: number; until: number }>();
   function triesOf(address: string) {
     const now = Date.now();
@@ -155,7 +166,7 @@ export function createApp({ graceMs = 30_000, emptyRoomMs = 5 * 60_000, hostIdle
   function enter(socket: GameSocket, ack: Ack<Session>, make: () => Session | ErrorCode, counts: 'always' | 'failures' | 'never') {
     if (typeof ack !== 'function') return;
     if (socket.data.code) return ack({ ok: false, error: 'WRONG_PHASE' });
-    const spent = counts === 'never' ? null : triesOf(socket.handshake.address);
+    const spent = counts === 'never' ? null : triesOf(addressOf(socket, clientIpHeader));
     if (spent && spent.count >= TRIES) return ack({ ok: false, error: 'RATE_LIMITED' });
     const session = safely(make);
     if (spent && (counts === 'always' || typeof session === 'string')) spent.count++;

@@ -4,7 +4,7 @@ import type { AvatarId, PlayerId, RoomState, SlotIndex, TeamCount, TeamId } from
 import { useSocket } from './useSocket';
 
 // sessionStorage survives a refresh and keeps each tab a separate player.
-const KEY = 'sameword:session';
+const KEY = 'tuttur:session';
 
 function loadSession(): Session | null {
   try {

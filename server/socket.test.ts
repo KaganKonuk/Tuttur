@@ -26,9 +26,9 @@ afterEach(async () => {
   app = undefined;
 });
 
-async function connect(): Promise<Client> {
+async function connect(extraHeaders: Record<string, string> = {}): Promise<Client> {
   const { port } = app!.address() as AddressInfo;
-  const socket: Client = io(`http://localhost:${port}`, { transports: ['websocket'], reconnection: false, forceNew: true });
+  const socket: Client = io(`http://localhost:${port}`, { transports: ['websocket'], reconnection: false, forceNew: true, extraHeaders });
   clients.push(socket);
   socket.on('room:state', (state: RoomState) => (socket.room = state));
   await new Promise((resolve, reject) => socket.on('connect', () => resolve(null)).on('connect_error', reject));
@@ -210,5 +210,30 @@ describe('rate limits', () => {
     expect((await guess(await connect())).error).toBe('RATE_LIMITED');
     // Whoever has a place gets it back all the same.
     expect((await enter('room:rejoin', session)).session).toEqual(session);
+  });
+
+  // One player uses up their tries; then a second connection makes one more.
+  const afterFlood = async (first: Record<string, string>, second: Record<string, string>) => {
+    const guess = async (socket: Client) => (await ask(socket, 'room:join', { nickname: 'x', code: 'ZZZZZ' })) as { error?: string };
+    const flooder = await connect(first);
+    for (let i = 0; i < 20; i++) await guess(flooder);
+    expect((await guess(flooder)).error).toBe('RATE_LIMITED');
+    return (await guess(await connect(second))).error;
+  };
+
+  it('count each player on their own behind a trusted proxy', async () => {
+    await listen({ clientIpHeader: 'X-Real-IP' });
+    expect(await afterFlood({ 'x-real-ip': '203.0.113.1' }, { 'x-real-ip': '203.0.113.2' })).toBe('ROOM_NOT_FOUND');
+  });
+
+  it('ignore address headers unless told to trust one', async () => {
+    await listen();
+    expect(await afterFlood({ 'x-real-ip': '203.0.113.1' }, { 'x-real-ip': '203.0.113.2' })).toBe('RATE_LIMITED');
+  });
+
+  it('do not fall for junk or made-up entries in the trusted header', async () => {
+    await listen({ clientIpHeader: 'x-forwarded-for' });
+    expect(await afterFlood({ 'x-forwarded-for': '1.1.1.1, 203.0.113.1' }, { 'x-forwarded-for': '2.2.2.2, 203.0.113.1' })).toBe('RATE_LIMITED');
+    expect(await afterFlood({ 'x-forwarded-for': 'a' }, { 'x-forwarded-for': 'b' })).toBe('RATE_LIMITED');
   });
 });

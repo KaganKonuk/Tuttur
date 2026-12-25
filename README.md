@@ -28,8 +28,36 @@ Gerçek zamanlı, çok oyunculu Türkçe kelime eşleştirme oyunu. Oyuncular ay
 
 ## Kurulum ve Geliştirme
 
-```powershell
-npm.cmd install
-npm.cmd test
-npm.cmd run typecheck
-npm.cmd run dev
+Node.js 22.12 veya üstü gerekir.
+
+```sh
+npm install
+npm run dev        # istemci http://localhost:5173, sunucu 3001
+npm test
+npm run typecheck
+npm run build      # tip kontrolü + dist/
+npm start          # dist/ ve Socket.io tek porttan: http://localhost:3001
+```
+
+Windows PowerShell betikleri engelliyorsa `npm` yerine `npm.cmd` yaz.
+
+## Yayınlama
+
+Tek bir Node.js servisi yeterlidir; veritabanı gerekmez.
+
+- **Derleme:** `npm ci --include=dev && npm run build`
+- **Başlatma:** `npm start`
+- **Sağlık kontrolü:** `/health`
+
+| Ortam değişkeni | Açıklama |
+| --- | --- |
+| `PORT` | Dinlenecek port (varsayılan 3001). Çoğu barındırma servisi kendisi verir. |
+| `CLIENT_IP_HEADER` | Oyuncunun IP adresini taşıyan, proxy'nin yazdığı başlık. Varsayılan olarak kapalıdır. |
+
+- **Proxy ve hız sınırı:** Oda açma ve hatalı kod denemeleri IP başına 30 saniyede 20 ile sınırlıdır. Render veya Railway gibi bir proxy arkasında `CLIENT_IP_HEADER` ayarlanmazsa tüm oyuncular bu sınırı paylaşır. Railway için `x-real-ip`, Render için `cf-connecting-ip` ile başla ve yayından sonra doğrula. Yalnızca proxy'nin her istekte üzerine yazdığı bir başlık kullan ve proxy yokken boş bırak; yoksa oyuncular adreslerini taklit edip sınırı aşabilir.
+- **HTTPS:** "Davet bağlantısını kopyala" yalnızca HTTPS'te veya `localhost`'ta çalışır; tarayıcılar panoya erişime başka yerde izin vermez.
+- **Tek kopya:** Odalar bellekte tutulur. Sunucu yeniden başlarsa veya uykuya geçerse açık odalar silinir; birden fazla kopya çalıştırma.
+
+## Lisans
+
+[MIT](LICENSE)
