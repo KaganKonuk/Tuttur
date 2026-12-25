@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { RoomApi, Run } from '../App';
+import { codeFromLink } from '../lib/invite';
 import { AVATAR_IDS, DEFAULT_AVATAR, type AvatarId, type TeamCount } from '../types/game';
 import { AvatarPicker } from './AvatarPicker';
 
@@ -17,7 +18,7 @@ function loadAvatar(): AvatarId {
 
 export function JoinScreen({ api, run }: { api: RoomApi; run: Run }) {
   const [nickname, setNickname] = useState('');
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(() => (typeof location === 'undefined' ? '' : codeFromLink(location.search)));
   const [teamCount, setTeamCount] = useState<TeamCount>(2);
   const [avatar, setAvatar] = useState(loadAvatar);
   const pickAvatar = (id: AvatarId) => {
@@ -58,7 +59,7 @@ export function JoinScreen({ api, run }: { api: RoomApi; run: Run }) {
           Takım sayısı
           <select value={teamCount} onChange={(e) => setTeamCount(Number(e.target.value) as TeamCount)}>
             {[1, 2, 3, 4].map((n) => (
-              <option key={n} value={n}>{n === 1 ? 'İş birliği: 1 takım (2 oyuncu)' : `${n} takım (${n * 2} oyuncu)`}</option>
+              <option key={n} value={n}>{n === 1 ? 'Serbest (2–4 oyuncu)' : `${n} takım (${n * 2} oyuncu)`}</option>
             ))}
           </select>
         </label>

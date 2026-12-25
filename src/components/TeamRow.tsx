@@ -9,7 +9,7 @@ interface Bubble {
 
 function bubbleFor(room: RoomState, team: Team, slot: SlotIndex): Bubble {
   const player = playersOf(room, team)[slot];
-  if (!player) return { text: 'Boş koltuk', tone: 'idle' };
+  if (!player) return { text: '', tone: 'idle' }; // the seat label already says it is empty
 
   // The server only sends words this viewer may see.
   const now = room.current.find((r) => r.teamId === team.id);
@@ -26,12 +26,28 @@ function bubbleFor(room: RoomState, team: Team, slot: SlotIndex): Bubble {
   return { text: room.typing.includes(player.id) ? 'Yazıyor... ✏️' : 'Düşünüyor...', tone: 'idle' };
 }
 
+/** Opacity of the last rounds' words, newest first. */
+const FADE = [0.9, 0.62, 0.36];
+
+/** What this seat wrote in the last rounds before the current one, newest first. The matched word is in the bubble already. */
+function pastWords(room: RoomState, team: Team, slot: SlotIndex) {
+  return room.rounds
+    .flatMap((r) => r.turns)
+    .flatMap(({ number, results }) => {
+      const result = results.find((r) => r.teamId === team.id);
+      return result && !result.matched && number < room.turn ? [{ number, word: result.words[slot] ?? '—' }] : [];
+    })
+    .slice(-FADE.length)
+    .reverse();
+}
+
 const TONES = {
-  match: { box: 'border-green-600 bg-green-100 font-extrabold text-green-800', tail: 'border-green-600 bg-green-100' },
-  word: { box: 'border-[#c58a68] bg-white font-extrabold', tail: 'border-[#c58a68] bg-white' },
-  idle: { box: 'border-orange-200 bg-[#fff3e4] text-stone-700', tail: 'border-orange-200 bg-[#fff3e4]' },
+  match: { box: 'border-success bg-success-soft font-extrabold text-success-text', tail: 'border-success bg-success-soft' },
+  word: { box: 'border-idle bg-card font-extrabold', tail: 'border-idle bg-card' },
+  idle: { box: 'border-line bg-rail text-muted', tail: 'border-line bg-rail' },
 };
 
+/** Sizes follow the row's own width (container queries), because the panels beside it vary. */
 export function TeamRow({ room, team, playerId }: { room: RoomState; team: Team; playerId: PlayerId }) {
   const players = playersOf(room, team);
   const done = team.place !== null;
@@ -46,18 +62,31 @@ export function TeamRow({ room, team, playerId }: { room: RoomState; team: Team;
     const bubble = bubbleFor(room, team, slot);
     const left = slot === 0;
     const tone = TONES[bubble.tone];
+    const past = players[slot] ? pastWords(room, team, slot) : [];
     return (
-      <div className={`flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3 ${left ? '' : 'flex-row-reverse'}`}>
-        <div className="w-14 shrink-0 sm:w-20">
-          <div className="flex justify-center"><Avatar avatar={players[slot]?.avatar} dimmed={!players[slot]?.connected} /></div>
-          <p className="mt-1 truncate text-center text-xs font-bold lg:hidden">{nameOf(slot)}</p>
+      <div className={`flex min-w-0 flex-1 items-start gap-2.5 @xl:gap-3 ${left ? '' : 'flex-row-reverse'}`}>
+        <div className="w-14 shrink-0 @xl:w-20">
+          <div className="flex justify-center"><Avatar avatar={players[slot]?.avatar} dimmed={!players[slot]?.connected} active={players[slot]?.id === playerId} size="size-14 @xl:size-20" /></div>
+          {/* One label per seat: under the avatar on small screens, beside the card on large ones. */}
+          <p
+            className={`mt-1 text-center text-xs font-bold @2xl:absolute @2xl:top-1/2 @2xl:mt-0 @2xl:w-28 @2xl:-translate-y-1/2 @2xl:truncate @2xl:text-base ${left ? '@2xl:right-full @2xl:mr-3 @2xl:text-right' : '@2xl:left-full @2xl:ml-3 @2xl:text-left'} ${players[slot] ? 'truncate' : 'leading-tight text-muted'}`}
+          >
+            {nameOf(slot)}
+          </p>
         </div>
-        <div className={`relative mt-1 min-w-0 rounded-xl border-2 px-1.5 py-1.5 shadow-sm sm:px-4 ${tone.box}`}>
+        <div className={`relative mt-1 min-w-0 min-h-9 min-w-12 rounded-xl border-2 px-1.5 py-1.5 shadow-sm @xl:px-4 @2xl:px-2 @4xl:px-4 ${tone.box}`}>
           <span
             className={`absolute top-5 size-3 rotate-45 ${left ? '-left-[7px] border-b-2 border-l-2' : '-right-[7px] border-t-2 border-r-2'} ${tone.tail}`}
             aria-hidden="true"
           />
-          <p className={`wrap-anywhere ${bubble.tone === 'idle' ? 'text-xs leading-5 sm:text-base' : 'sm:text-xl'}`}>{bubble.text}</p>
+          <p className={`wrap-anywhere ${bubble.tone === 'idle' ? 'text-xs leading-5 @xl:text-base @2xl:text-sm @4xl:text-base' : '@xl:text-xl'}`}>{bubble.text}</p>
+          {past.length > 0 && (
+            <ol aria-label="Önceki turlar" className="mt-1 border-t border-current/20 pt-1 text-xs leading-5 font-semibold text-fg @xl:text-sm">
+              {past.map(({ number, word }, i) => (
+                <li key={number} style={{ opacity: FADE[i] }} className="flex gap-1"><span className="shrink-0 tabular-nums">{number}.</span> <span className="min-w-0 wrap-anywhere">{word}</span></li>
+              ))}
+            </ol>
+          )}
         </div>
       </div>
     );
@@ -66,19 +95,17 @@ export function TeamRow({ room, team, playerId }: { room: RoomState; team: Team;
   return (
     <section
       aria-label={`Takım ${team.id + 1}`}
-      className={`grid grid-cols-[minmax(0,1fr)] items-center gap-3 lg:grid-cols-[7rem_1fr_7rem] ${mine ? 'max-lg:order-first' : ''}`}
+      className={`@container shrink-0 ${mine ? 'order-first' : ''}`}
     >
-      <p className="hidden truncate text-right font-bold lg:block">{nameOf(0)}</p>
-      <div className={`race-card relative px-3 pt-3 pb-9 ${done ? 'border-green-600/60 bg-green-50' : mine ? 'border-orange-500' : ''}`}>
-        <div className="flex justify-between gap-2 sm:gap-6">
+      <div className={`race-card relative px-3 @2xl:mx-31 pt-3 pb-9 ${done ? 'border-success/60' : mine ? 'border-accent' : ''}`}>
+        <div className="flex justify-between gap-2 @xl:gap-6 @2xl:gap-2 @4xl:gap-6">
           {side(0)}
           {side(1)}
         </div>
-        <p className={`absolute bottom-0 left-1/2 -translate-x-1/2 rounded-t-lg border-2 border-b-0 px-3 py-0.5 text-sm font-bold whitespace-nowrap ${done ? 'border-green-600/60 bg-amber-200' : 'border-orange-200 bg-orange-100'}`}>
+        <p className={`absolute bottom-0 left-1/2 -translate-x-1/2 rounded-t-lg border-2 border-b-0 px-3 py-0.5 text-sm font-bold whitespace-nowrap ${done ? 'border-success/60 bg-success-soft' : 'border-line bg-rail'}`}>
           Takım {team.id + 1}{done && ' · Eşleşti! 🎉'}
         </p>
       </div>
-      <p className="hidden truncate font-bold lg:block">{nameOf(1)}</p>
     </section>
   );
 }

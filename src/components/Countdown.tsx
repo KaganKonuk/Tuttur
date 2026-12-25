@@ -12,17 +12,17 @@ export function Countdown({ room }: { room: RoomState }) {
   const urgent = left <= 3000;
 
   return (
-    <div role="timer" className={`relative size-24 shrink-0 ${urgent ? 'text-red-600 motion-safe:animate-pulse' : 'text-amber-600'}`}>
+    <div role="timer" className={`relative size-24 shrink-0 ${urgent ? 'text-warning motion-safe:animate-pulse' : 'text-accent'}`}>
       <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
-        <circle cx="50" cy="50" r={RADIUS} fill="#fffaf2" stroke="#f6dfc4" strokeWidth="7" />
+        <circle cx="50" cy="50" r={RADIUS} className="fill-rail stroke-line" strokeWidth="7" />
         <circle
           cx="50" cy="50" r={RADIUS} fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="butt"
           strokeDasharray={LENGTH} strokeDashoffset={LENGTH * (1 - left / TURN_MS)}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight">
-        <span className="text-2xl font-extrabold tabular-nums">0:{String(seconds).padStart(2, '0')}</span>
-        <span className="text-[11px] font-semibold text-[#3b2016]">{seconds > 0 ? `${seconds} sn kaldı!` : 'Süre doldu'}</span>
+        <span className="text-2xl font-extrabold text-fg tabular-nums">0:{String(seconds).padStart(2, '0')}</span>
+        <span className="text-[11px] font-semibold text-fg">{seconds > 0 ? `${seconds} sn kaldı!` : 'Süre doldu'}</span>
       </div>
     </div>
   );

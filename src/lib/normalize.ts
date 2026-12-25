@@ -1,4 +1,6 @@
 export const MAX_WORD_LENGTH = 30;
+/** Longest input as typed. Leaves room for punctuation, which does not count towards the word. */
+export const MAX_RAW_LENGTH = MAX_WORD_LENGTH + 10;
 
 /** Punctuation and invisible characters (e.g. zero-width space) are ignored. */
 const IGNORED = /[\p{P}\p{Cf}]/gu;

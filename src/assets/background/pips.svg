@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <!-- A club and a spade, each under a small king's crown. -->
+  <g fill="#e2e8f0" opacity=".06">
+    <g transform="translate(60 64)">
+      <path d="M-17 -30 L-20 -47 L-10 -39 L0 -52 L10 -39 L20 -47 L17 -30 Z"/>
+      <circle cy="-10" r="15"/><circle cx="-16" cy="12" r="15"/><circle cx="16" cy="12" r="15"/>
+      <path d="M-6 0 H6 Q5 26 17 38 H-17 Q-5 26 -6 0 Z"/>
+    </g>
+    <g transform="translate(180 184)">
+      <path d="M-17 -34 L-20 -51 L-10 -43 L0 -56 L10 -43 L20 -51 L17 -34 Z"/>
+      <path d="M0 -29 C8 -13 32 -3 32 13 C32 29 11 31 4 18 Q5 29 17 38 H-17 Q-5 29 -4 18 C-11 31 -32 29 -32 13 C-32 -3 -8 -13 0 -29 Z"/>
+    </g>
+  </g>
+</svg>

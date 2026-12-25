@@ -1,53 +1,96 @@
 @import "tailwindcss";
 
-/* One warm light theme: dark: variants only apply under a .dark class, which is never set. */
-@custom-variant dark (&:where(.dark, .dark *));
+:root {
+  color-scheme: dark;
 
-:root { color-scheme: light; }
+  /* Arena Royale palette. Everything else refers to these. */
+  --bg: #1b2a4a;
+  --rail: #23365e;
+  --card: #2e4575;
+  --border: #5a78b5;
+  --accent: #f59e0b;
+  --accent-ink: #161b26;
+  --accent-hover: #fbbf24;
+  --btn-disabled-bg: #3b4f78;
+  --btn-disabled-text: #94a3b8;
+  --success: #22c55e;
+  --warning: #ef4444;
+  --text: #ffffff;
+  --text-muted: #cbd5e1;
+}
+
+@theme inline {
+  --color-page: var(--bg);
+  --color-rail: var(--rail);
+  --color-card: var(--card);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: color-mix(in srgb, var(--accent) 16%, var(--card));
+  --color-success: var(--success);
+  --color-success-soft: color-mix(in srgb, var(--success) 20%, var(--card));
+  --color-warning: var(--warning);
+  --color-fg: var(--text);
+  --color-muted: var(--text-muted);
+  --color-idle: #e2e8f0; /* ring of other players' avatars */
+
+  /* Success and warning as small text: lighter, because the pure colors are too dark to read on a card. */
+  --color-success-text: #86efac;
+  --color-warning-text: #fca5a5;
+}
 
 @layer base {
   html { min-height: 100%; }
   body {
     min-height: 100vh;
-    color: #3b2016;
-    background: linear-gradient(160deg, #fff8ec 0%, #ffe3cc 55%, #ffc9ae 100%) fixed;
+    color: var(--text);
+    background-color: var(--bg);
   }
-  h1 { color: #b3421f; }
-  input, select { @apply w-full rounded-xl border-2 border-orange-200 bg-white px-3 py-2 focus:border-orange-600 focus:outline-none; }
+  /* Decoration only: fixed, behind the app, never part of the layout. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      url("./assets/background/crown.svg") left 1vmin top 8vmin / 68vmin no-repeat,
+      url("./assets/background/dictionary.svg") right -4vmin bottom -4vmin / 84vmin no-repeat,
+      url("./assets/background/pips.svg") center top / 240px;
+  }
+  #root { position: relative; z-index: 1; }
+  h1 { color: var(--accent); }
+  input, select { @apply w-full rounded-xl border-2 border-line bg-page px-3 py-2 placeholder:text-muted focus:border-accent focus:outline-none; }
   button { @apply cursor-pointer disabled:cursor-not-allowed disabled:opacity-40; }
 }
 
+/* Disabled buttons have colors of their own instead of fading out. */
 @utility btn {
-  @apply rounded-xl bg-orange-700 px-4 py-2 font-bold text-white shadow-md shadow-orange-900/20 hover:bg-orange-800;
+  @apply rounded-xl bg-accent px-4 py-2 font-bold text-accent-ink shadow-md shadow-black/25 enabled:hover:bg-accent-hover disabled:bg-(--btn-disabled-bg) disabled:text-(--btn-disabled-text) disabled:opacity-100;
 }
 
 @utility btn-secondary {
-  @apply mx-auto block rounded-xl border-2 border-orange-700 bg-white px-5 py-2 font-bold text-orange-800 shadow-md shadow-orange-900/10 hover:bg-orange-100 active:translate-y-px active:bg-orange-200 active:shadow-none;
+  @apply mx-auto block rounded-xl border-2 border-accent bg-card px-5 py-2 font-bold text-accent-hover shadow-md shadow-black/20 enabled:hover:bg-accent-soft active:translate-y-px active:shadow-none disabled:border-line disabled:bg-(--btn-disabled-bg) disabled:text-(--btn-disabled-text) disabled:opacity-100;
 }
 
 @utility card {
-  @apply rounded-2xl bg-white/80 p-4 shadow-lg shadow-orange-900/10;
+  @apply rounded-2xl bg-card p-4 shadow-lg shadow-black/20;
 }
 
 /* Multi-team race screen. */
 @utility race-card {
-  @apply rounded-2xl border-2 border-orange-200 bg-[#fffaf2] shadow-md shadow-orange-900/10;
+  @apply rounded-2xl border-2 border-line bg-card shadow-md shadow-black/20;
 }
 
 @utility race-send {
-  @apply rounded-xl bg-[#c9472b] px-4 py-2 font-bold text-white shadow-md shadow-orange-900/20 hover:bg-[#b03b22];
+  @apply rounded-xl bg-accent px-4 py-2 font-bold text-accent-ink shadow-md shadow-black/25 enabled:hover:bg-accent-hover disabled:bg-(--btn-disabled-bg) disabled:text-(--btn-disabled-text) disabled:opacity-100;
 }
 
 @utility race-title {
   font-family: "Fredoka", "Baloo 2", ui-rounded, "Arial Rounded MT Bold", "Segoe UI", sans-serif;
   font-weight: 800;
-  color: #4a2618;
-}
-
-@utility race-paper {
-  background-color: #fff3e2;
-  background-image: linear-gradient(#f3dcc0 1px, transparent 1px), linear-gradient(90deg, #f3dcc0 1px, transparent 1px);
-  background-size: 56px 56px;
+  color: var(--text);
 }
 
 @keyframes ready-pop {
@@ -77,5 +120,11 @@
   font-family: var(--font-hint);
   font-weight: 600;
   line-height: 1.35;
-  color: #6b4636;
+  color: var(--text-muted);
+}
+
+/* The two side rails sit a shade darker than the cards. */
+section[aria-label='Sohbet'],
+section[aria-label='Yedekler'] {
+  background-color: var(--rail);
 }

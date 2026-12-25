@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- A queen's crown: gold silhouette, with the details cut out in the page color. -->
+  <g opacity=".08" transform="rotate(-14 200 200)">
+    <g fill="#f59e0b">
+      <path d="M70 288 L38 142 Q82 176 104 218 Q106 150 122 104 Q150 150 162 206 Q176 130 200 74 Q224 130 238 206 Q250 150 278 104 Q294 150 296 218 Q318 176 362 142 L330 288 Z"/>
+      <path d="M66 298 H334 L328 342 Q200 366 72 342 Z"/>
+      <circle cx="36" cy="126" r="14"/><circle cx="121" cy="88" r="14"/><circle cx="279" cy="88" r="14"/><circle cx="364" cy="126" r="14"/>
+      <path d="M200 22 L216 44 L200 68 L184 44 Z"/>
+    </g>
+    <g fill="#1b2a4a">
+      <path d="M200 176 L220 214 L200 252 L180 214 Z"/>
+      <ellipse cx="128" cy="236" rx="11" ry="17"/><ellipse cx="272" cy="236" rx="11" ry="17"/>
+      <circle cx="84" cy="236" r="7"/><circle cx="316" cy="236" r="7"/>
+      <circle cx="104" cy="322" r="8"/><circle cx="296" cy="322" r="8"/>
+      <path d="M140 326 L154 314 L168 328 L154 341 Z M232 328 L246 314 L260 326 L246 341 Z"/>
+      <ellipse cx="200" cy="331" rx="19" ry="11"/>
+    </g>
+    <path d="M78 274 Q200 296 322 274" fill="none" stroke="#1b2a4a" stroke-width="5"/>
+  </g>
+</svg>

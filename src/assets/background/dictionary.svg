@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 400">
+  <!-- An open antique dictionary: boards, page block, spine, text columns, thumb index and a ribbon. -->
+  <g opacity=".08" transform="rotate(12 260 200)">
+    <path d="M34 92 Q30 84 40 82 L246 100 H274 L480 82 Q490 84 486 92 L500 322 Q500 332 490 332 L282 340 Q260 356 238 340 L30 332 Q20 332 20 322 Z" fill="#f59e0b"/>
+    <g fill="#e2e8f0" stroke="#1b2a4a" stroke-width="4" stroke-linejoin="round">
+      <path d="M46 300 Q160 280 260 326 Q360 280 474 300 V314 Q360 294 260 338 Q160 294 46 314 Z"/>
+      <path d="M52 74 Q170 44 260 92 V324 Q166 276 42 300 Z"/>
+      <path d="M468 74 Q350 44 260 92 V324 Q354 276 478 300 Z"/>
+    </g>
+    <g fill="none" stroke="#1b2a4a" stroke-width="5" stroke-linecap="round">
+      <path d="M130 100 Q184 94 236 116 M129 122 Q184 116 236 138 M76 152 Q160 134 236 162 M75 174 Q160 156 236 184 M74 196 Q160 178 236 206 M73 218 Q160 200 236 228 M72 240 Q160 222 236 250 M71 262 Q160 244 200 256"/>
+      <path d="M390 100 Q336 94 284 116 M391 122 Q336 116 284 138 M444 152 Q360 134 284 162 M445 174 Q360 156 284 184 M446 196 Q360 178 284 206 M447 218 Q360 200 284 228 M448 240 Q360 222 284 250 M449 262 Q360 244 320 256"/>
+      <!-- Initials: A and Z. -->
+      <path d="M78 130 L96 88 L114 128 M85 116 H108 M408 90 H442 L410 130 H446" stroke-width="8" stroke-linejoin="round"/>
+    </g>
+    <path d="M470 118 h18 v26 h-16 Z M472 156 h18 v26 h-16 Z M474 194 h18 v26 h-16 Z M476 232 h18 v26 h-16 Z" fill="#f59e0b"/>
+    <path d="M252 330 Q246 362 226 388 L244 384 L252 398 Q268 366 268 330 Z" fill="#f59e0b"/>
+  </g>
+</svg>

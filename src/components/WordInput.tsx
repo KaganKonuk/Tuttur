@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MAX_WORD_LENGTH, normalizeWord } from '../lib/normalize';
+import { MAX_RAW_LENGTH, normalizeWord } from '../lib/normalize';
 
 interface Props {
   /** The input is cleared whenever this changes. */
@@ -46,11 +46,11 @@ export function WordInput({ turn, disabled, onSubmit, label, keepFocus = false, 
         {label && <span className="w-full shrink-0 font-bold sm:w-auto" aria-hidden="true">{label}</span>}
         <input
           ref={input}
-          className={label ? 'min-w-0 flex-1 read-only:bg-orange-50' : undefined}
+          className={label ? 'min-w-0 flex-1 read-only:bg-rail' : undefined}
           aria-label="Kelimen"
           placeholder={label ? 'Kelimeniz...' : 'Kelimen'}
           value={word}
-          maxLength={MAX_WORD_LENGTH + 10}
+          maxLength={MAX_RAW_LENGTH}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}

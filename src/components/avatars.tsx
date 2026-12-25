@@ -188,6 +188,23 @@ function SidePartFreckles() {
   );
 }
 
+/** Shown if Claude's picture cannot load. Claude's own design: a speech bubble with a face, being made of words, and a spark for the moment two of them meet. */
+function ClaudeBubble() {
+  return (
+    <>
+      <rect width="100" height="100" fill="#fdebd3" />
+      <g stroke={INK} strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M50 24 C71 24 82 36 82 52 C82 68 70 78 51 78 Q45 78 40 77 Q33 85 23 86 Q29 79 29 72 C22 67 18 60 18 52 C18 36 29 24 50 24 Z" fill="#d97757" />
+        <path d="M76 9 Q78 18 87 20 Q78 22 76 31 Q74 22 65 20 Q74 18 76 9 Z" fill="#ffc94d" strokeWidth="2.2" />
+      </g>
+      <g fill="#b9472e" opacity=".45"><circle cx="33" cy="58" r="4" /><circle cx="67" cy="58" r="4" /></g>
+      <g fill={INK}><circle cx="39" cy="49" r="3.4" /><circle cx="61" cy="49" r="3.4" /></g>
+      <g fill="#fff"><circle cx="40.2" cy="47.8" r="1.1" /><circle cx="62.2" cy="47.8" r="1.1" /></g>
+      <path d="M41 59.5 Q50 67 59 59.5" fill="none" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />
+    </>
+  );
+}
+
 /** One entry per AvatarId; the type checker insists on it. */
 export const AVATARS: Record<AvatarId, AvatarLook> = {
   female: { kind: 'svg', label: 'Kadın', Art: Female },
@@ -200,4 +217,8 @@ export const AVATARS: Record<AvatarId, AvatarLook> = {
   buzz: { kind: 'svg', label: 'Sporcu', Art: BuzzSporty },
   freckles: { kind: 'svg', label: 'Çilli', Art: SidePartFreckles },
   custom: { kind: 'image', label: 'Özel', src: '/avatars/custom-user.webp', Fallback: Male },
+  'friend-fener': { kind: 'image', label: 'Fenerli Dost', src: '/avatars/friend-fener.webp', Fallback: Male },
+  'claude-ai': { kind: 'image', label: 'Claude AI', src: '/avatars/claude-ai.webp', Fallback: ClaudeBubble },
+  'friend-curly': { kind: 'image', label: 'Kıvırcık Dost', src: '/avatars/friend-curly.webp', Fallback: CurlyGlasses },
+  'friend-glasses': { kind: 'image', label: 'Gözlüklü Dost', src: '/avatars/friend-glasses.webp', Fallback: Male },
 };

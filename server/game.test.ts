@@ -4,6 +4,11 @@ import { onDeadline, resolveTurn, setTyping, startCountdown, startMatch, submitW
 import { createRoom, joinRoom, rooms, type Room } from './rooms';
 import type { Session } from '../src/types/events';
 
+/** Runs out the popup between two turns, if there is one. */
+function skipPopup({ state, pending }: Pick<Room, 'state' | 'pending'>) {
+  if (state.phase === 'transition') onDeadline(state, pending);
+}
+
 function setup() {
   const host = createRoom('a', 2) as Session;
   const ids = [host.playerId, ...['b', 'c', 'd'].map((n) => (joinRoom(n, host.code) as Session).playerId)];
@@ -17,6 +22,7 @@ it('locks first place on a match and lets the other team play on', () => {
   const { room, ids, play } = setup();
   play(['İzmir', 'izmir', 'elma', 'armut']);
   expect(room.state.teams.map((t) => t.place)).toEqual([1, null]);
+  skipPopup(room);
   expect(room.state.phase).toBe('playing');
   expect(submitWord(room.state, room.pending, ids[0]!, 'kiraz')).toBe('WRONG_PHASE');
   expect(submitWord(room.state, room.pending, ids[2]!, 'ELMA')).toBe('WORD_ALREADY_USED');
@@ -24,12 +30,13 @@ it('locks first place on a match and lets the other team play on', () => {
   expect(submitWord(room.state, room.pending, ids[3]!, 'İZMİR')).toBeNull();
   expect(room.state.teams.map((t) => t.place)).toEqual([1, 2]);
   expect(room.state.phase).toBe('finished');
-  expect(room.state.deadline).toBeUndefined();
+  expect(room.state.deadline).toBeUndefined(); // the result stays until the players move on
 });
 
 it("hides other teams' words until the viewer's team has finished", () => {
   const { room, ids, play } = setup();
   play(['bir', 'iki', 'elma', 'armut']);
+  skipPopup(room);
   expect(viewFor(room.state, ids[0]!).rounds[0]!.turns[0]!.results.map((r) => r.teamId)).toEqual([0]);
   play(['kedi']);
   submitWord(room.state, room.pending, ids[1]!, 'kedi');
@@ -58,6 +65,7 @@ it('closes a timed-out turn with missing words and restarts the clock', () => {
   resolveTurn(state, pending);
   expect(state.rounds[0]!.turns[0]!.results.map((r) => r.words)).toEqual([['elma', null], [null, null]]);
   expect(state.submitted).toEqual([]);
+  skipPopup(room);
   expect(viewFor(state, ids[0]!).msLeft).toBeGreaterThan(TURN_MS - 1000);
   resolveTurn(state, pending); // nobody played: the turn is repeated, not recorded
   expect(state.rounds[0]!.turns).toHaveLength(1);
@@ -85,7 +93,6 @@ it('tracks typing only for players who can still submit', () => {
 it('ends co-op on the first match and allows a restart', () => {
   const host = createRoom('a', 1) as Session;
   const partner = joinRoom('b', host.code) as Session;
-  expect(joinRoom('c', host.code)).toBe('ROOM_FULL');
   const { state, pending } = rooms.get(host.code) as Room;
   const play = (a: string, b: string) => [
     submitWord(state, pending, host.playerId, a),
@@ -93,16 +100,16 @@ it('ends co-op on the first match and allows a restart', () => {
   ];
 
   startMatch(state, pending);
-  expect(state.deadline).toBeUndefined();
+  expect(state.deadline).toBeDefined();
   play('elma', 'armut');
   expect(state.phase).toBe('playing');
   expect(submitWord(state, pending, host.playerId, 'armut')).toBe('WORD_ALREADY_USED');
   play('İncir', 'incir');
-  expect(state.phase).toBe('lobby');
-  expect(state.lastMatch).toEqual({ word: 'incir', turns: 2 });
+  expect(state.phase).toBe('finished');
+  expect(state.teams[0]!.matchedTurn).toBe(2);
 
   startMatch(state, pending);
-  expect(state.lastMatch).toBeUndefined();
+  expect(state.teams[0]!.matchedTurn).toBeNull();
   expect(play('incir', 'kiraz')).toEqual([null, null]);
 });
 
@@ -111,13 +118,15 @@ it.each([1, 2] as const)('lets a solo player advance turns without matching (%i 
   const { state, pending } = rooms.get(host.code) as Room;
   startMatch(state, pending);
   expect(submitWord(state, pending, host.playerId, 'elma')).toBeNull();
+  skipPopup({ state, pending });
   expect(submitWord(state, pending, host.playerId, 'ELMA')).toBe('WORD_ALREADY_USED');
   expect(submitWord(state, pending, host.playerId, 'armut')).toBeNull();
+  skipPopup({ state, pending });
   expect(state.phase).toBe('playing');
   expect(state.submitted).toEqual([]);
   expect(state.rounds[0]!.turns.map((t) => t.results)).toEqual([
-    [{ teamId: 0, words: ['elma', null], matched: false }],
-    [{ teamId: 0, words: ['armut', null], matched: false }],
+    [{ teamId: 0, words: ['elma', ...Array(state.teams[0]!.slots.length - 1).fill(null)], matched: false }],
+    [{ teamId: 0, words: ['armut', ...Array(state.teams[0]!.slots.length - 1).fill(null)], matched: false }],
   ]);
 });
 
@@ -131,6 +140,7 @@ it('waits for seated players only and ends once every full team has finished', (
   expect(state.rounds[0]!.turns).toHaveLength(0);
   submitWord(state, pending, c!.playerId, 'elma');
   expect(state.rounds[0]!.turns[0]!.results.map((r) => r.teamId)).toEqual([0, 1]);
+  skipPopup({ state, pending });
   submitWord(state, pending, host.playerId, 'kedi');
   submitWord(state, pending, b!.playerId, 'kedi');
   expect(state.phase).toBe('finished');
@@ -157,15 +167,18 @@ it('ends after the last turn and ranks unmatched teams by words sent, then speed
     say(4, `a${w(turn)}`, 19); // team 2: fastest, but half the words
     if (turn === MAX_TURNS) for (const i of [6, 7]) say(i, 'kedi', 1); // team 3: matches last
     resolveTurn(state, pending);
+    skipPopup({ state, pending });
   }
   expect(state.phase).toBe('finished');
-  expect(state.deadline).toBeUndefined();
   expect(state.teams.map((t) => t.place)).toEqual([3, 2, 4, 1]);
 });
 
 it('counts idle turns towards the limit and lets exact ties share a place', () => {
   const { room } = setup();
-  for (let i = 0; i < MAX_TURNS; i++) resolveTurn(room.state, room.pending);
+  for (let i = 0; i < MAX_TURNS; i++) {
+    resolveTurn(room.state, room.pending);
+    skipPopup(room);
+  }
   expect(room.state.phase).toBe('finished');
   expect(room.state.rounds[0]!.turns).toHaveLength(0);
   expect(room.state.teams.map((t) => t.place)).toEqual([1, 1]);
@@ -183,6 +196,7 @@ it('does not limit co-op turns', () => {
 it('rejects a word meant for an earlier turn', () => {
   const { room, ids } = setup();
   resolveTurn(room.state, room.pending);
+  skipPopup(room);
   expect(submitWord(room.state, room.pending, ids[0]!, 'elma', 1)).toBe('TURN_OVER');
   expect(submitWord(room.state, room.pending, ids[0]!, 'elma', 2)).toBeNull();
 });
@@ -192,11 +206,12 @@ it.each([1, 2] as const)('counts down before play begins (%i team room)', (teamC
   const { state, pending } = rooms.get(host.code) as Room;
   startCountdown(state, pending);
   expect(submitWord(state, pending, host.playerId, 'elma')).toBe('WRONG_PHASE');
-  expect(joinRoom('b', host.code)).toBe('WRONG_PHASE');
-  expect(viewFor(state, host.playerId).msLeft).toBeGreaterThan(7000);
+  expect(joinRoom('b', host.code)).toMatchObject({ code: host.code }); // comes in as a spectator
+  expect(viewFor(state, host.playerId).msLeft).toBeGreaterThan(5000);
+  expect(viewFor(state, host.playerId).msLeft).toBeLessThan(6000);
   onDeadline(state, pending);
   expect(state.phase).toBe('playing');
-  expect(state.deadline !== undefined).toBe(teamCount > 1);
+  expect(state.deadline).toBeDefined();
 });
 
 it('keeps the chosen avatar and falls back to the default', () => {

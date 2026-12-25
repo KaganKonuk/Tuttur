@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { AVATAR_IDS, DEFAULT_AVATAR } from '../types/game';
+import { AVATAR_IDS, DEFAULT_AVATAR, type AvatarId } from '../types/game';
 import { Avatar } from './Avatar';
+import { AvatarPicker } from './AvatarPicker';
 import { AVATARS } from './avatars';
 
 // Only the file names are used; nothing is imported from public/.
@@ -16,6 +17,22 @@ describe('avatar registry', () => {
 
   it('defaults to a drawing, which cannot fail to load', () => {
     expect(AVATARS[DEFAULT_AVATAR].kind).toBe('svg');
+  });
+
+  it('has the friend in the Fenerbahçe shirt as an image', () => {
+    expect(AVATARS['friend-fener']).toMatchObject({ kind: 'image', label: 'Fenerli Dost', src: '/avatars/friend-fener.webp' });
+  });
+
+  it('has the curly-haired friend as an image', () => {
+    expect(AVATARS['friend-curly']).toMatchObject({ kind: 'image', label: 'Kıvırcık Dost', src: '/avatars/friend-curly.webp' });
+  });
+
+  it('has the friend with glasses as an image', () => {
+    expect(AVATARS['friend-glasses']).toMatchObject({ kind: 'image', label: 'Gözlüklü Dost', src: '/avatars/friend-glasses.webp' });
+  });
+
+  it('has Claude as an image', () => {
+    expect(AVATARS['claude-ai']).toMatchObject({ kind: 'image', label: 'Claude AI', src: '/avatars/claude-ai.webp' });
   });
 
   it('has the custom portrait as an image', () => {
@@ -47,8 +64,31 @@ it('draws every svg avatar differently', () => {
   expect(new Set(drawings).size).toBe(drawings.length);
 });
 
+it('shows the default avatar for an id it does not know', () => {
+  const unknown = 'from-a-newer-server' as AvatarId;
+  expect(renderToStaticMarkup(<Avatar avatar={unknown} />)).toBe(renderToStaticMarkup(<Avatar avatar={DEFAULT_AVATAR} />));
+});
+
+it.each(AVATAR_IDS)('rings "%s" in gold when active and in pale grey otherwise, 2px both times', (id) => {
+  const active = renderToStaticMarkup(<Avatar avatar={id} active />);
+  const idle = renderToStaticMarkup(<Avatar avatar={id} />);
+  expect(active).toContain('border-2 border-accent');
+  expect(idle).toContain('border-2 border-idle');
+  expect(active.replace('border-accent', 'border-idle')).toBe(idle); // nothing but the color differs
+  if (AVATARS[id].kind === 'image') expect(idle).toContain('object-cover object-top');
+});
+
 it('shows a placeholder for an empty seat', () => {
   const html = renderToStaticMarkup(<Avatar />);
   expect(html).toContain('?');
   expect(html).not.toMatch(/<svg|<img/);
+});
+
+it('offers every avatar in the picker and centers an incomplete last row', () => {
+  const html = renderToStaticMarkup(<AvatarPicker value="friend-curly" onChange={() => {}} />);
+  expect(count(html, 'type="radio"')).toBe(AVATAR_IDS.length);
+  expect(html).toMatch(/aria-label="Kıvırcık Dost"[^>]*checked/);
+  // 14 avatars: 5, 5 and 4, so the eleventh starts half a place in.
+  expect(count(html, 'grid-column-start')).toBe(1);
+  expect(html).toContain('grid-column-start:2');
 });
