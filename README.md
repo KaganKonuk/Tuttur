@@ -2,6 +2,8 @@
 
 Gerçek zamanlı, çok oyunculu Türkçe kelime eşleştirme oyunu. Oyuncular aynı anda kelime girer; takım arkadaşları ortak kelimeyi yakaladığında kazanır.
 
+Oyna: **https://tuttur.onrender.com/**
+
 ## Modlar ve Kurallar
 
 - **Takımlı Mod (2–4 takım, 2'şer oyuncu):** Oda kodu üzerinden koltuklara yerleşilir. Her tur 20 saniyedir ve süreyi sunucu tutar; oyun en fazla 10 tur sürer. Sıralamayı bitirme sırası belirler: ortak kelimeyi ilk bulan takım 1., sonraki 2. olur; tüm takımlar bitirince veya 10. tur dolunca sıralama gösterilir. Turlar arasında 2,5 saniyelik bir pencere yeni turu ve önceki turun sonucunu duyurur; 20 saniye bundan sonra başlar. Eşleşemeyen takımlar eşleşenlerin ardından gönderdikleri kelime sayısına, eşitlikte toplam cevap süresine göre sıralanır; tam eşitlikte sıra paylaşılır. `tr-TR` normalizasyonu uygulanır, tekrar eden kelimeler engellenir. Diğer takımların kelimeleri, kendi takımın bitirene kadar gizlidir. Sonuç tablosundaki puan yalnızca gösterim içindir (1. turda tutturan 10, 10. turda 1); sıralamayı etkilemez.
